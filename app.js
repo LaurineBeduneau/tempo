@@ -7,6 +7,44 @@ const TASK_TIMER_KEY = "tempo-active-task-timer-v1";
 const GOOGLE_CLIENT_ID =
   "930286912001-s2ai4hr3j2mktqvuknqstjpdfq4hk3rl.apps.googleusercontent.com";
 const LEGACY_MIGRATION_KEY = "tempo-legacy-data-assigned-v1";
+const DEMO_TASK_SIGNATURES = new Map([
+  [
+    "Faire le point sur la semaine",
+    {
+      description: "Prendre quelques minutes pour organiser les priorités.",
+      priority: "high",
+      category: "Personnel",
+      status: "doing",
+    },
+  ],
+  [
+    "Répondre aux messages importants",
+    {
+      description: "",
+      priority: "normal",
+      category: "Travail",
+      status: "todo",
+    },
+  ],
+  [
+    "Préparer les prochaines étapes du projet",
+    {
+      description: "Noter les idées et les actions à lancer.",
+      priority: "normal",
+      category: "Travail",
+      status: "todo",
+    },
+  ],
+  [
+    "S’accorder une vraie pause",
+    {
+      description: "Un moment pour souffler et repartir du bon pied.",
+      priority: "low",
+      category: "Personnel",
+      status: "todo",
+    },
+  ],
+]);
 let activeUser = null;
 const appointmentColorNames = ["lavender", "mint", "peach", "blue", "rose"];
 const todayISO = () => {
@@ -37,48 +75,6 @@ const remove = (key) => {
   const scopedKey = storageKey(key);
   if (scopedKey) localStorage.removeItem(scopedKey);
 };
-const starterTasks = [
-  {
-    id: uid(),
-    name: "Faire le point sur la semaine",
-    description: "Prendre quelques minutes pour organiser les priorités.",
-    date: todayISO(),
-    priority: "high",
-    category: "Personnel",
-    status: "doing",
-    created: Date.now() - 4000,
-  },
-  {
-    id: uid(),
-    name: "Répondre aux messages importants",
-    description: "",
-    date: todayISO(),
-    priority: "normal",
-    category: "Travail",
-    status: "todo",
-    created: Date.now() - 3000,
-  },
-  {
-    id: uid(),
-    name: "Préparer les prochaines étapes du projet",
-    description: "Noter les idées et les actions à lancer.",
-    date: "",
-    priority: "normal",
-    category: "Travail",
-    status: "todo",
-    created: Date.now() - 2000,
-  },
-  {
-    id: uid(),
-    name: "S’accorder une vraie pause",
-    description: "Un moment pour souffler et repartir du bon pied.",
-    date: todayISO(),
-    priority: "low",
-    category: "Personnel",
-    status: "todo",
-    created: Date.now() - 1000,
-  },
-];
 let tasks = [],
   clients = [],
   timeLogs = [],
@@ -104,7 +100,24 @@ function initializeUserData(user) {
         const legacyData = localStorage.getItem(key);
         const scopedKey = storageKey(key);
         if (legacyData && !localStorage.getItem(scopedKey)) {
-          localStorage.setItem(scopedKey, legacyData);
+          if (key === TASK_KEY) {
+            try {
+              const oldTasks = JSON.parse(legacyData);
+              const userTasks = Array.isArray(oldTasks)
+                ? oldTasks.filter((task) => {
+                    const demo = DEMO_TASK_SIGNATURES.get(task?.name);
+                    return !demo || Object.entries(demo).some(
+                      ([field, value]) => task[field] !== value,
+                    );
+                  })
+                : oldTasks;
+              localStorage.setItem(scopedKey, JSON.stringify(userTasks));
+            } catch {
+              localStorage.setItem(scopedKey, legacyData);
+            }
+          } else {
+            localStorage.setItem(scopedKey, legacyData);
+          }
         }
       });
     localStorage.setItem(LEGACY_MIGRATION_KEY, user.sub);
@@ -112,7 +125,7 @@ function initializeUserData(user) {
 
   tasks = read(TASK_KEY, null);
   if (tasks === null) {
-    tasks = starterTasks;
+    tasks = [];
     write(TASK_KEY, tasks);
   }
   clients = read(CLIENT_KEY);

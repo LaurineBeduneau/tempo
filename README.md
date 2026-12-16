@@ -32,3 +32,4 @@ Les nouveaux `push` sur `main` mettront à jour le site publié. Le dépôt et l
 
 Les données sont enregistrées dans le stockage local du navigateur (`localStorage`). Elles restent sur l'appareil et dans le navigateur où Tempo est utilisé. Ton amie aura donc ses propres tâches et rendez-vous ; les données ne sont pas partagées entre vous et ne sont pas sauvegardées par un `push` GitHub. Un changement d'appareil ou de navigateur nécessite une future fonction d'export/import pour transférer ses données.
 Connexion Google : elle personnalise le nom d'accueil et separe les espaces locaux par compte sur un meme navigateur. Elle ne synchronise pas les donnees et ne protege pas les donnees locales. Le client OAuth est en mode test : chaque compte autorise doit etre ajoute aux utilisateurs de test dans Google Auth Platform.
+Chaque nouvel espace commence sans tâche d'exemple.
