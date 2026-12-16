@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f5f1" />
+    <title>tempo — mes tâches, à mon rythme</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="tempo, accueil"
+          ><span class="brand-mark">t</span
+          ><span>tempo<span class="brand-dot">.</span></span></a
+        >
+        <div class="workspace-label">ESPACE PERSONNEL</div>
+        <nav class="nav" aria-label="Navigation principale">
+          <button class="nav-item" data-view="today">
+            <span class="nav-icon">◷</span>Aujourd’hui<span
+              class="nav-count"
+              id="today-count"
+              >0</span
+            >
+          </button>
+          <button class="nav-item active" data-view="all">
+            <span class="nav-icon">☷</span>Tableau
+          </button>
+          <button class="nav-item" data-view="archives">
+            <span class="nav-icon">▤</span>Archives<span
+              class="nav-count"
+              id="archive-count"
+              >0</span
+            >
+          </button>
+          <button class="nav-item" data-view="clients">
+            <span class="nav-icon">♙</span>Clients<span
+              class="nav-count"
+              id="client-count"
+              >0</span
+            >
+          </button>
+          <button class="nav-item" data-view="time">
+            <span class="nav-icon">◴</span>Suivi du temps
+          </button>
+          <button class="nav-item" data-view="appointments">
+            <span class="nav-icon">▣</span>Rendez-vous
+          </button>
+        </nav>
+        <div class="side-divider"></div>
+        <div class="workspace-label">VOTRE RYTHME</div>
+        <div class="focus-card">
+          <div class="focus-top">
+            <span class="focus-icon">✳</span
+            ><span class="focus-label">Cette semaine</span>
+          </div>
+          <div class="focus-number" id="week-progress">0<span> / 0</span></div>
+          <div class="focus-caption">tâches accomplies</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="week-bar"></div>
+          </div>
+        </div>
+        <div class="sidebar-bottom">
+          <span class="avatar">L</span>
+          <div><strong>Mon espace</strong><small>À votre rythme.</small></div>
+          <span class="more">···</span>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb">
+            Mon espace <span>/</span> <strong id="crumb">Aujourd’hui</strong>
+          </div>
+          <div class="top-actions">
+            <span class="today-date" id="header-date"></span
+            ><button
+              class="icon-button"
+              id="theme-button"
+              title="Changer le thème"
+              aria-label="Changer le thème"
+            >
+              ◐
+            </button>
+          </div>
+        </header>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow" id="greeting">VOTRE ESPACE, VOTRE RYTHME</div>
+            <h1 id="page-title">Bonjour, Lauri <span class="wave">✳</span></h1>
+            <p id="page-subtitle">
+              Voici ce qui mérite votre attention aujourd’hui.
+            </p>
+          </div>
+          <button class="primary-button" id="open-task">
+            <span>＋</span> Nouvelle tâche
+          </button>
+        </section>
+        <section class="summary-grid" aria-label="Résumé des tâches">
+          <article class="summary-card">
+            <div class="summary-label">
+              À faire aujourd’hui <span class="summary-icon blue">◷</span>
+            </div>
+            <div class="summary-number" id="summary-today">0</div>
+            <div class="summary-note">tâches dans votre journée</div>
+          </article>
+          <article class="summary-card">
+            <div class="summary-label">
+              En cours <span class="summary-icon orange">↗</span>
+            </div>
+            <div class="summary-number" id="summary-progress">0</div>
+            <div class="summary-note">gardez votre élan</div>
+          </article>
+          <article class="summary-card">
+            <div class="summary-label">
+              Terminées <span class="summary-icon green">✓</span>
+            </div>
+            <div class="summary-number" id="summary-done">0</div>
+            <div class="summary-note">cette semaine</div>
+          </article>
+        </section>
+        <section class="task-section" id="task-section">
+          <div class="section-heading">
+            <div>
+              <h2 id="list-title">Votre journée</h2>
+              <p id="list-caption">Un pas après l’autre.</p>
+            </div>
+            <div class="list-tools">
+              <label class="search-box"
+                ><span>⌕</span
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="Rechercher"
+                  aria-label="Rechercher une tâche" /></label
+              ><select id="sort" aria-label="Trier les tâches">
+                <option value="date">Trier : échéance</option>
+                <option value="priority">Trier : priorité</option>
+                <option value="created">Trier : ajout récent</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-row" id="filter-row">
+            <button class="filter-chip selected" data-filter="all">Tout</button
+            ><button class="filter-chip" data-filter="todo">À faire</button
+            ><button class="filter-chip" data-filter="doing">En cours</button
+            ><button class="filter-chip" data-filter="high">
+              Priorité haute
+            </button>
+          </div>
+          <div class="kanban-board" id="task-board"></div>
+          <div class="empty-state" id="empty-state">
+            <div class="empty-illustration">✳</div>
+            <h3>De la place pour de belles choses.</h3>
+            <p>Ajoutez une tâche pour donner le tempo à votre journée.</p>
+            <button class="text-button" id="empty-add">
+              ＋ Ajouter une tâche
+            </button>
+          </div>
+        </section>
+        <section class="module-section" id="clients-section" hidden>
+          <div class="section-heading">
+            <div>
+              <h2>Vos clients</h2>
+              <p>Un espace dédié à chaque collaboration.</p>
+            </div>
+            <button class="primary-button" id="add-client">
+              <span>＋</span> Nouveau client
+            </button>
+          </div>
+          <div class="client-grid" id="client-grid"></div>
+          <div class="empty-state" id="clients-empty">
+            <div class="empty-illustration">♙</div>
+            <h3>Vos collaborations commencent ici.</h3>
+            <p>
+              Créez une fiche client pour rassembler tâches, temps et documents.
+            </p>
+            <button class="text-button" id="empty-client-add">
+              ＋ Ajouter un client
+            </button>
+          </div>
+        </section>
+        <section class="module-section" id="time-section" hidden>
+          <div class="section-heading">
+            <div>
+              <h2>Votre temps, bien compté</h2>
+              <p>Suivez le temps consacré à chaque client.</p>
+            </div>
+          </div>
+          <div class="timer-card">
+            <div class="timer-eyebrow">MINUTEUR DE SESSION</div>
+            <div class="timer-display" id="timer-display">00:00:00</div>
+            <div class="timer-controls">
+              <select
+                class="text-input"
+                id="timer-client"
+                aria-label="Client pour la session"
+              >
+                <option value="">Choisir un client</option></select
+              ><input
+                id="timer-note"
+                class="text-input"
+                placeholder="Sur quoi travaillez-vous ?"
+              /><button class="primary-button" id="timer-toggle">
+                Démarrer</button
+              ><button class="secondary-button" id="timer-stop" disabled>
+                Terminer
+              </button>
+            </div>
+            <p class="timer-hint" id="timer-hint">
+              Choisissez un client pour démarrer le minuteur.
+            </p>
+          </div>
+          <div class="section-heading log-heading">
+            <div>
+              <h2>Sessions récentes</h2>
+              <p>Le temps passé, client par client.</p>
+            </div>
+            <div class="summary-number" id="total-time">0 h</div>
+          </div>
+          <div class="log-list" id="time-logs"></div>
+          <div class="empty-state" id="logs-empty">
+            <h3>Pas encore de session enregistrée.</h3>
+            <p>Démarrez le minuteur quand vous commencez une mission.</p>
+          </div>
+        </section>
+        <section class="module-section" id="appointments-section" hidden>
+          <div class="calendar-toolbar">
+            <div>
+              <h2>Agenda</h2>
+              <p id="calendar-label"></p>
+            </div>
+            <div class="calendar-actions">
+              <div class="calendar-stepper">
+                <button
+                  class="icon-button"
+                  id="calendar-prev"
+                  aria-label="Période précédente"
+                >
+                  ‹</button
+                ><button class="secondary-button" id="calendar-today">
+                  Aujourd’hui</button
+                ><button
+                  class="icon-button"
+                  id="calendar-next"
+                  aria-label="Période suivante"
+                >
+                  ›
+                </button>
+              </div>
+              <div class="calendar-switch">
+                <button class="selected" data-calendar-mode="month">Mois</button
+                ><button data-calendar-mode="week">Semaine</button>
+              </div>
+              <button class="primary-button" id="add-appointment">
+                <span>＋</span> Rendez-vous
+              </button>
+            </div>
+          </div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+        </section>
+        <footer class="footer-note">
+          <span>✦</span> Avancez à votre rythme. C’est le bon.
+        </footer>
+      </main>
+    </div>
+    <dialog id="task-dialog">
+      <form id="task-form">
+        <div class="dialog-head">
+          <div>
+            <div class="eyebrow">FAIRE DE LA PLACE</div>
+            <h2 id="dialog-title">Nouvelle tâche</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button close-dialog"
+            aria-label="Fermer"
+          >
+            ×
+          </button>
+        </div>
+        <label class="field-label" for="task-name">Qu’avez-vous en tête ?</label
+        ><input
+          id="task-name"
+          name="name"
+          class="text-input"
+          placeholder="Ex. Préparer la présentation"
+          required
+          maxlength="120"
+        /><label class="field-label" for="task-description"
+          >Quelques détails <span class="optional">(facultatif)</span></label
+        ><textarea
+          id="task-description"
+          name="description"
+          class="text-input"
+          rows="3"
+          placeholder="Ajoutez une note pour vous-même…"
+          maxlength="500"
+        ></textarea>
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="task-date">Échéance</label
+            ><input id="task-date" name="date" type="date" class="text-input" />
+          </div>
+          <div>
+            <label class="field-label" for="task-priority">Priorité</label
+            ><select id="task-priority" name="priority" class="text-input">
+              <option value="normal">Normale</option>
+              <option value="high">Haute</option>
+              <option value="low">Basse</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="task-category">Catégorie</label
+            ><select id="task-category" name="category" class="text-input">
+              <option>Personnel</option>
+              <option>Travail</option>
+              <option>Études</option>
+              <option>Maison</option>
+              <option>Autre</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="task-status">Statut</label
+            ><select id="task-status" name="status" class="text-input">
+              <option value="todo">À faire</option>
+              <option value="doing">En cours</option>
+              <option value="done">Terminée</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="task-estimate"
+              >Temps prévu (heures)
+              <span class="optional">(facultatif)</span></label
+            ><input
+              id="task-estimate"
+              name="estimate"
+              type="number"
+              class="text-input"
+              min="0.25"
+              max="1000"
+              step="0.25"
+              placeholder="Ex. 2"
+            />
+          </div>
+          <div>
+            <label class="field-label" for="task-client"
+              >Client associé <span class="optional">(facultatif)</span></label
+            ><select id="task-client" name="clientId" class="text-input">
+              <option value="">Aucun client</option>
+            </select>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="secondary-button close-dialog">
+            Annuler</button
+          ><button type="submit" class="primary-button">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="client-dialog">
+      <form id="client-form">
+        <div class="dialog-head">
+          <div>
+            <div class="eyebrow">VOTRE CARNET CLIENT</div>
+            <h2 id="client-dialog-title">Nouveau client</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button close-client"
+            aria-label="Fermer"
+          >
+            ×
+          </button>
+        </div>
+        <label class="field-label" for="client-name"
+          >Nom du client ou de l’entreprise</label
+        ><input
+          id="client-name"
+          name="name"
+          class="text-input"
+          required
+          maxlength="100"
+          placeholder="Ex. Atelier Martin"
+        />
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="client-email">E-mail</label
+            ><input
+              id="client-email"
+              name="email"
+              type="email"
+              class="text-input"
+              placeholder="bonjour@exemple.fr"
+            />
+          </div>
+          <div>
+            <label class="field-label" for="client-phone">Téléphone</label
+            ><input
+              id="client-phone"
+              name="phone"
+              type="tel"
+              class="text-input"
+              placeholder="06 00 00 00 00"
+            />
+          </div>
+        </div>
+        <label class="field-label" for="client-notes">Notes</label
+        ><textarea
+          id="client-notes"
+          name="notes"
+          class="text-input"
+          rows="3"
+          placeholder="Préférences, contexte, informations utiles…"
+        ></textarea>
+        <div class="dialog-actions">
+          <button type="button" class="secondary-button close-client">
+            Annuler</button
+          ><button type="submit" class="primary-button">
+            Enregistrer le client
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="appointment-dialog">
+      <form id="appointment-form">
+        <div class="dialog-head">
+          <div>
+            <div class="eyebrow">PRENDRE LE TEMPS D’ÉCHANGER</div>
+            <h2 id="appointment-dialog-title">Nouveau rendez-vous</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button close-appointment"
+            aria-label="Fermer"
+          >
+            ×
+          </button>
+        </div>
+        <label class="field-label" for="appointment-title"
+          >Objet du rendez-vous</label
+        ><input
+          id="appointment-title"
+          name="title"
+          class="text-input"
+          required
+          maxlength="120"
+          placeholder="Ex. Point hebdomadaire"
+        />
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="appointment-client">Client</label
+            ><select id="appointment-client" name="clientId" class="text-input">
+              <option value="">Personnel / autre</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="appointment-date"
+              >Date et heure</label
+            ><input
+              id="appointment-date"
+              name="date"
+              type="datetime-local"
+              class="text-input"
+              required
+            />
+          </div>
+        </div>
+        <fieldset class="appointment-colors">
+          <legend>Couleur dans l’agenda</legend>
+          <label
+            ><input type="radio" name="color" value="auto" checked /><span
+              class="color-swatch auto"
+            ></span
+            ><span>Auto</span></label
+          ><label
+            ><input type="radio" name="color" value="lavender" /><span
+              class="color-swatch lavender"
+            ></span
+            ><span>Lavande</span></label
+          ><label
+            ><input type="radio" name="color" value="mint" /><span
+              class="color-swatch mint"
+            ></span
+            ><span>Menthe</span></label
+          ><label
+            ><input type="radio" name="color" value="peach" /><span
+              class="color-swatch peach"
+            ></span
+            ><span>Pêche</span></label
+          ><label
+            ><input type="radio" name="color" value="blue" /><span
+              class="color-swatch blue"
+            ></span
+            ><span>Bleu</span></label
+          ><label
+            ><input type="radio" name="color" value="rose" /><span
+              class="color-swatch rose"
+            ></span
+            ><span>Rose</span></label
+          >
+        </fieldset>
+        <label class="field-label" for="appointment-notes"
+          >Note à ne pas oublier
+          <span class="optional">(facultatif)</span></label
+        ><textarea
+          id="appointment-notes"
+          name="notes"
+          class="text-input"
+          rows="3"
+          placeholder="À évoquer pendant le rendez-vous…"
+        ></textarea>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="delete-action-button"
+            id="delete-appointment"
+            hidden
+          >
+            Supprimer</button
+          ><span class="dialog-actions-spacer"></span
+          ><button type="button" class="secondary-button close-appointment">
+            Annuler</button
+          ><button type="submit" class="primary-button">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="client-detail-dialog" class="wide-dialog">
+      <div class="detail-content" id="client-detail-content"></div>
+    </dialog>
+    <div
+      id="task-timer-reminder"
+      class="task-timer-reminder"
+      role="status"
+      aria-live="assertive"
+      hidden
+    >
+      <span class="reminder-icon">◷</span>
+      <div>
+        <strong>Temps prévu écoulé</strong>
+        <p id="task-timer-reminder-text"></p>
+      </div>
+      <button
+        type="button"
+        class="reminder-close"
+        aria-label="Fermer le rappel"
+      >
+        ×
+      </button>
+    </div>
+  </body>
+</html>
