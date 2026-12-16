@@ -1,13 +1,14 @@
-const CACHE_NAME = "tempo-shell-v1";
+const CACHE_NAME = "tempo-shell-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css",
-  "./app.js",
+  "./style.css?v=4",
+  "./app.js?v=4",
   "./manifest.webmanifest",
   "./icons/tempo-192.png",
   "./icons/tempo-512.png",
   "./icons/tempo.svg",
+  "./icons/welcome.svg",
 ];
 
 self.addEventListener("install", (event) => {

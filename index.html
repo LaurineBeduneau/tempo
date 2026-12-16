@@ -17,48 +17,58 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=4" />
     <script src="https://accounts.google.com/gsi/client" defer></script>
-    <script src="app.js" defer></script>
+    <script src="app.js?v=4" defer></script>
   </head>
   <body>
-    <section class="auth-screen" id="auth-screen">
+    <main class="auth-screen" id="auth-screen">
       <div class="auth-layout">
+        <div class="brand auth-brand">
+          <span class="brand-mark" aria-hidden="true">t.</span>
+          <span>tempo<span class="brand-dot">.</span></span>
+        </div>
         <div class="auth-intro">
-          <a class="brand auth-brand" href="#" aria-label="tempo, accueil">
-            <span class="brand-mark">t</span>
-            <span>tempo<span class="brand-dot">.</span></span>
-          </a>
-          <div class="eyebrow">UN ESPACE POUR SOUFFLER</div>
-          <h1>Avancez à votre rythme.</h1>
+          <p class="auth-greeting">
+            <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" fill="#ffb365" />
+              <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"
+                fill="none" stroke="#dc7c39" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span id="welcome-greeting">Bonjour !</span>
+          </p>
+          <h1>Bienvenue sur<br /><span>Tempo.</span></h1>
           <p class="auth-lead">
-            Retrouvez vos tâches et vos rendez-vous dans un espace simple,
-            pensé pour vous aider à vous organiser sereinement.
+            Qu’avez-vous en tête aujourd’hui ? Notez vos idées, planifiez vos
+            rendez-vous et avancez à votre rythme, une tâche à la fois.
           </p>
-          <div class="auth-highlights" aria-label="Fonctionnalités Tempo">
-            <div><span class="auth-highlight-icon">✓</span><span>Vos tâches, clairement organisées</span></div>
-            <div><span class="auth-highlight-icon">◷</span><span>Votre agenda et votre temps au même endroit</span></div>
-          </div>
-          <div class="auth-signoff">Un pas après l’autre, tout trouve sa place.</div>
+          <button type="button" class="auth-connect" id="open-signin" aria-haspopup="dialog">
+            Connexion
+            <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
         </div>
-        <div class="auth-card">
-          <div class="auth-card-mark" aria-hidden="true">↗</div>
-          <div class="eyebrow">VOTRE ESPACE PERSONNEL</div>
-          <h2>Ravie de vous retrouver</h2>
-          <p class="auth-card-copy">Connectez-vous pour accéder à votre espace Tempo.</p>
-          <div id="google-signin-button"></div>
-          <p class="auth-error" id="auth-error" role="alert" hidden></p>
-          <p class="auth-footnote">
-            Vos données restent enregistrées dans le navigateur de cet appareil.
-            Elles ne sont pas synchronisées entre appareils.
-          </p>
-        </div>
+        <img class="auth-art" src="icons/welcome.svg" alt="" width="540" height="460" />
       </div>
-    </section>
+      <dialog class="auth-card" id="signin-dialog" aria-labelledby="signin-title">
+        <button type="button" id="close-signin" aria-label="Retour à l’accueil">×</button>
+        <span class="brand-mark" aria-hidden="true">t.</span>
+        <h2 id="signin-title">Votre espace Tempo</h2>
+        <p>Choisissez votre compte Google pour retrouver vos tâches et vos rendez-vous.</p>
+        <div id="google-signin-button"></div>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <p class="auth-footnote">
+          Vos données restent dans ce navigateur sur cet appareil.
+          Elles ne sont pas synchronisées entre appareils.
+        </p>
+      </dialog>
+    </main>
     <div class="app-shell" hidden>
       <aside class="sidebar">
         <a class="brand" href="#" aria-label="tempo, accueil"
-          ><span class="brand-mark">t</span
+          ><span class="brand-mark">t.</span
           ><span>tempo<span class="brand-dot">.</span></span></a
         >
         <div class="company-logo-area" id="company-logo-area">
@@ -163,9 +173,13 @@
               Voici ce qui mérite votre attention aujourd’hui.
             </p>
           </div>
-          <button class="primary-button" id="open-task">
-            <span>＋</span> Nouvelle tâche
-          </button>
+          <div class="heading-actions">
+            <button class="primary-button" id="open-task">
+              <span>＋</span> Nouvelle tâche
+            </button>
+            <button type="button" id="day-agenda" hidden>Mon agenda</button>
+          </div>
+          <img class="day-art" src="icons/welcome.svg" alt="" width="540" height="460" hidden />
         </section>
         <section class="summary-grid" aria-label="Résumé des tâches">
           <article class="summary-card">

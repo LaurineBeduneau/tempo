@@ -94,6 +94,12 @@ let calendarMode = "month",
 const $ = (s) => document.querySelector(s);
 function initializeUserData(user) {
   activeUser = user;
+  view = "all";
+  filter = "all";
+  $("#search").value = "";
+  document.querySelectorAll(".filter-chip").forEach((chip) =>
+    chip.classList.toggle("selected", chip.dataset.filter === filter),
+  );
 
   if (!localStorage.getItem(LEGACY_MIGRATION_KEY)) {
     [TASK_KEY, CLIENT_KEY, LOG_KEY, APPOINTMENT_KEY, TIMER_KEY, TASK_TIMER_KEY]
@@ -194,12 +200,29 @@ function handleGoogleSignIn(response) {
     const user = parseGoogleCredential(response.credential);
     $("#auth-error").hidden = true;
     initializeUserData(user);
+    $("#signin-dialog").close();
   } catch (error) {
     showGoogleSignInError(
       error.message || "La connexion Google a échoué. Réessayez.",
     );
   }
 }
+function salutation(hour) {
+  return hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour";
+}
+
+function showWelcome() {
+  $("#welcome-greeting").textContent = salutation(new Date().getHours()) + " !";
+  $("#auth-screen").hidden = false;
+}
+
+$("#close-signin").addEventListener("click", () => $("#signin-dialog").close());
+$("#open-signin").addEventListener("click", () => {
+  $("#signin-dialog").showModal();
+  $("#auth-error").hidden = true;
+  if (!$("#google-signin-button").hasChildNodes()) setupGoogleSignIn();
+});
+
 function setupGoogleSignIn() {
   if (!globalThis.google?.accounts?.id) {
     showGoogleSignInError(
@@ -271,6 +294,24 @@ const taskElapsed = (task) =>
   (activeTaskTimer?.taskId === task.id
     ? Math.floor((Date.now() - activeTaskTimer.startedAt) / 1000)
     : 0);
+function renderDayHeading(now, today, remaining) {
+  const name = document.createElement("span");
+  name.textContent = activeUser.firstName;
+  $("#page-title").replaceChildren(salutation(now.getHours()) + ", ", name, " !");
+  $("#greeting").textContent = $("#header-date").textContent;
+  const hasCompleted = tasks.some((task) => task.date === today && task.status === "done");
+  let message = "Que souhaitez-vous faire aujourd’hui ?";
+  if (remaining === 1) message = "Il vous reste une tâche pour aujourd’hui.";
+  else if (remaining > 1) message = `Il vous reste ${remaining} tâches pour aujourd’hui. À votre rythme !`;
+  else if (hasCompleted) message = "Bravo, toutes vos tâches du jour sont terminées !";
+  $("#page-subtitle").textContent = message;
+
+  const count = appointments.filter(
+    (appointment) => localDateKey(new Date(appointment.date)) === today,
+  ).length;
+  $("#day-agenda").textContent = count ? `Agenda · ${count} RDV` : "Mon agenda";
+}
+
 function render() {
   const sections = {
     tasks: $("#task-section"),
@@ -345,27 +386,23 @@ function render() {
     `${completed.length}<span> / ${weekTotal}</span>`;
   $("#week-bar").style.width =
     `${weekTotal ? Math.min(100, (completed.length / weekTotal) * 100) : 0}%`;
-  $("#page-title").innerHTML =
-    sectionName === "tasks"
-      ? ["today", "all"].includes(view)
-        ? `Bonjour, ${esc(activeUser?.firstName || "vous")} <span class="wave">\u2733</span>`
-        : $("#crumb").textContent
-      : $("#crumb").textContent;
-  $("#page-subtitle").textContent =
-    sectionName === "tasks"
-      ? {
-          today: "Voici ce qui mérite votre attention aujourd’hui.",
-          upcoming: "Préparez vos prochaines étapes.",
-          all: "Visualisez et faites avancer vos tâches.",
-          done: "Tous les petits pas accomplis.",
-          archives:
-            "Retrouvez les tâches terminées que vous avez mises de côté.",
-        }[view]
-      : {
-          clients: "Un espace dédié à chaque collaboration.",
-          time: "Suivez le temps consacré à chaque client.",
-          appointments: "Gardez vos prochains échanges à portée de main.",
-        }[view];
+  const isHome = view === "today" || view === "all";
+  $(".page-heading").classList.toggle("day-heading", isHome);
+  $(".day-art").hidden = !isHome;
+  $("#day-agenda").hidden = !isHome;
+  if (isHome) {
+    renderDayHeading(now, today, dueToday.length);
+  } else {
+    $("#page-title").textContent = $("#crumb").textContent;
+    $("#page-subtitle").textContent = {
+      upcoming: "Préparez vos prochaines étapes.",
+      done: "Tous les petits pas accomplis.",
+      archives: "Retrouvez les tâches terminées que vous avez mises de côté.",
+      clients: "Un espace dédié à chaque collaboration.",
+      time: "Suivez le temps consacré à chaque client.",
+      appointments: "Gardez vos prochains échanges à portée de main.",
+    }[view];
+  }
   renderTaskList();
   renderClients();
   renderLogs();
@@ -373,6 +410,19 @@ function render() {
   updateTimer();
   fillClientSelects();
 }
+function timerCopy(task, elapsed) {
+  const budget = task.estimateMinutes * 60;
+  const time = taskDurationLabel(elapsed);
+  if (task.status === "done" || !budget) {
+    return `<strong>${time}</strong> <span>temps passé</span>`;
+  }
+  const difference = taskDurationLabel(Math.abs(budget - elapsed));
+  const hint = elapsed > budget ? `+${difference} sur le prévu` : `${difference} restantes`;
+  return `<strong>${time}</strong> <span>/ ${taskDurationLabel(budget)}</span>
+    <small>${hint}</small>
+    <div class="task-time-track"><span style="width:${Math.min(100, elapsed / budget * 100)}%"></span></div>`;
+}
+
 function renderTaskList() {
   const today = todayISO(),
     query = $("#search").value.trim().toLocaleLowerCase("fr");
@@ -432,8 +482,51 @@ function renderTaskList() {
         ["doing", "En cours"],
         ["done", "Terminé"],
       ];
-  const cards = (t) =>
-    `<article class="task-card ${t.status === "done" ? "is-done" : ""} ${t.archivedAt ? "is-archived" : ""} ${activeTaskTimer?.taskId === t.id ? "timer-running" : ""}" ${t.archivedAt ? "" : `draggable="true"`} data-task-card="${t.id}"><div class="task-card-head"><div class="task-name" data-edit="${t.id}">${esc(t.name)}</div><input class="task-check" type="checkbox" aria-label="Terminer ${esc(t.name)}" data-check="${t.id}" ${t.status === "done" ? "checked" : ""} ${t.archivedAt ? "disabled" : ""}></div>${t.description ? `<div class="task-description">${esc(t.description)}</div>` : ""}<div class="task-card-tags">${t.clientId ? `<span class="tag client-tag">${esc(clientName(t.clientId))}</span>` : `<span class="tag">${esc(t.category)}</span>`}<span class="priority ${t.priority}">${t.priority === "high" ? "↑ Haute" : t.priority === "low" ? "↓ Basse" : "Normale"}</span>${t.date ? `<span class="due-date ${t.date < today && t.status !== "done" ? "overdue" : ""}">${esc(labelDate(t.date))}</span>` : ""}</div><div class="task-time"><div class="task-time-copy"><strong>${taskDurationLabel(taskElapsed(t))}</strong><span>${t.estimateMinutes ? `/ ${taskDurationLabel(t.estimateMinutes * 60)}` : "temps passé"}</span><small>${t.estimateMinutes ? (taskElapsed(t) < t.estimateMinutes * 60 ? `${taskDurationLabel(t.estimateMinutes * 60 - taskElapsed(t))} restantes` : `${taskDurationLabel(taskElapsed(t) - t.estimateMinutes * 60)} au-delà du prévu`) : "Aucun temps estimé"}</small></div><div class="task-time-track"><span style="width:${t.estimateMinutes ? Math.min(100, (taskElapsed(t) / (t.estimateMinutes * 60)) * 100) : 0}%"></span></div><button class="task-timer-button" data-task-timer="${t.id}" ${t.status === "done" ? "disabled" : ""}>${activeTaskTimer?.taskId === t.id ? "Ⅱ Pause" : "▶ " + (taskElapsed(t) ? "Reprendre" : "Démarrer")}</button></div><div class="task-card-foot"><span class="task-card-foot-note">${t.archivedAt ? `Archivée le ${esc(new Date(t.archivedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}` : t.status === "done" ? "Accomplie" : t.status === "doing" ? "En cours" : "À lancer"}</span><details class="task-menu"><summary aria-label="Options">···</summary><div class="menu-popup"><button data-edit="${t.id}">Modifier</button>${t.archivedAt ? `<button data-unarchive="${t.id}">Restaurer dans le tableau</button>` : t.status === "done" ? `<button data-archive="${t.id}">Archiver la tâche</button>` : `<button data-move-status="todo" data-task-id="${t.id}">Déplacer vers À faire</button><button data-move-status="doing" data-task-id="${t.id}">Déplacer vers En cours</button><button data-move-status="done" data-task-id="${t.id}">Déplacer vers Terminé</button>`}<button class="delete-action" data-delete="${t.id}">Supprimer</button></div></details></div></article>`;
+  const cards = (t) => {
+    const done = t.status === "done";
+    const running = activeTaskTimer?.taskId === t.id;
+    const elapsed = taskElapsed(t);
+    const category = t.clientId ? clientName(t.clientId) : t.category;
+    const priority = { high: "↑ Haute", normal: "Normale", low: "↓ Basse" };
+    const classes = ["task-card", done && "is-done", t.archivedAt && "is-archived", running && "timer-running"]
+      .filter(Boolean).join(" ");
+    const archived = t.archivedAt
+      ? new Date(t.archivedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
+      : "";
+    return `
+      <article class="${classes}" draggable="${!t.archivedAt}" data-task-card="${t.id}">
+        <div class="task-card-head">
+          <input class="task-check" type="checkbox" aria-label="Terminer ${esc(t.name)}"
+            data-check="${t.id}" ${done ? "checked" : ""} ${t.archivedAt ? "disabled" : ""}>
+          <button type="button" class="task-name" data-edit="${t.id}">${esc(t.name)}</button>
+          <details class="task-menu">
+            <summary aria-label="Options de la tâche ${esc(t.name)}">•••</summary>
+            <div class="menu-popup">
+              <button data-edit="${t.id}">Modifier</button>
+              ${t.archivedAt ? `<button data-unarchive="${t.id}">Restaurer dans le tableau</button>
+              ` : t.status === "done" ? `<button data-archive="${t.id}">Archiver la tâche</button>
+              ` : `<button data-move-status="todo" data-task-id="${t.id}">Déplacer vers À faire</button>
+              <button data-move-status="doing" data-task-id="${t.id}">Déplacer vers En cours</button>
+              <button data-move-status="done" data-task-id="${t.id}">Déplacer vers Terminé</button>
+              `}<button class="delete-action" data-delete="${t.id}">Supprimer</button>
+            </div>
+          </details>
+        </div>
+        ${t.description ? `<div class="task-description">${esc(t.description)}</div>` : ""}
+        <div class="task-card-tags">
+          ${category ? `<span class="tag">${esc(category)}</span>` : ""}
+          <span class="priority ${esc(t.priority)}">${priority[t.priority] || "Normale"}</span>
+          ${t.date ? `<span class="due-date ${t.date < today && !done ? "overdue" : ""}">${t.date === today ? "Aujourd’hui" : esc(labelDate(t.date))}</span>` : ""}
+        </div>
+        <div class="task-time">
+          <div class="task-time-copy">${timerCopy(t, elapsed)}</div>
+          ${done ? "" : `<button class="task-timer-button" data-task-timer="${t.id}">
+            ${running ? "Ⅱ Pause" : elapsed ? "▶ Reprendre" : "▶ Démarrer"}
+          </button>`}
+        </div>
+        ${archived ? `<small>Archivée le ${esc(archived)}</small>` : ""}
+      </article>`;
+  };
   $("#task-board").innerHTML = columns
     .map(([status, label]) => {
       const items = shown.filter((t) => t.status === status);
@@ -608,7 +701,7 @@ function openTask(task, clientId = "") {
     : "Nouvelle tâche";
   $("#task-name").value = task?.name || "";
   $("#task-description").value = task?.description || "";
-  $("#task-date").value = task?.date || "";
+  $("#task-date").value = task?.date ?? (view === "today" ? todayISO() : "");
   $("#task-priority").value = task?.priority || "normal";
   $("#task-category").value = task?.category || "Personnel";
   $("#task-status").value = task?.status || "todo";
@@ -721,6 +814,11 @@ $(".reminder-close").addEventListener("click", () => {
   $("#task-timer-reminder").hidden = true;
 });
 $("#open-task").addEventListener("click", () => openTask());
+$("#day-agenda").addEventListener("click", () => {
+  calendarDate = new Date();
+  calendarMode = "week";
+  $('.nav-item[data-view="appointments"]').click();
+});
 $("#empty-add").addEventListener("click", () => openTask());
 document
   .querySelectorAll(".close-dialog")
@@ -1217,10 +1315,10 @@ $("#signout-button").addEventListener("click", () => {
   activeTimer = null;
   activeTaskTimer = null;
   $(".app-shell").hidden = true;
-  $("#auth-screen").hidden = false;
+  showWelcome();
   $("#google-signin-button").replaceChildren();
   if (globalThis.google?.accounts?.id) google.accounts.id.disableAutoSelect();
-  setupGoogleSignIn();
+  $("#open-signin").focus();
 });
 setInterval(() => {
   if (!activeUser) return;
@@ -1231,13 +1329,16 @@ setInterval(() => {
   }
   if (activeTaskTimer) {
     const task = tasks.find((t) => t.id === activeTaskTimer.taskId);
-    if (task) remindTaskEstimate(task);
-    renderTaskList();
+    if (task) {
+      remindTaskEstimate(task);
+      const copy = $("#task-board .timer-running .task-time-copy");
+      if (copy) copy.innerHTML = timerCopy(task, taskElapsed(task));
+    }
     renderClients();
     renderLogs();
   }
 }, 1000);
-setupGoogleSignIn();
+showWelcome();
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => {
