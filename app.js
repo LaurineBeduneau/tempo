@@ -4,6 +4,10 @@ const LOG_KEY = "tempo-time-logs-v1";
 const APPOINTMENT_KEY = "tempo-appointments-v1";
 const TIMER_KEY = "tempo-active-timer-v1";
 const TASK_TIMER_KEY = "tempo-active-task-timer-v1";
+const GOOGLE_CLIENT_ID =
+  "930286912001-s2ai4hr3j2mktqvuknqstjpdfq4hk3rl.apps.googleusercontent.com";
+const LEGACY_MIGRATION_KEY = "tempo-legacy-data-assigned-v1";
+let activeUser = null;
 const appointmentColorNames = ["lavender", "mint", "peach", "blue", "rose"];
 const todayISO = () => {
   const d = new Date();
@@ -14,14 +18,25 @@ const uid = () =>
   crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const storageKey = (key) =>
+  activeUser ? `${key}:${encodeURIComponent(activeUser.sub)}` : null;
 const read = (key, fallback = []) => {
+  const scopedKey = storageKey(key);
+  if (!scopedKey) return fallback;
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    return JSON.parse(localStorage.getItem(scopedKey)) ?? fallback;
   } catch {
     return fallback;
   }
 };
-const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const write = (key, value) => {
+  const scopedKey = storageKey(key);
+  if (scopedKey) localStorage.setItem(scopedKey, JSON.stringify(value));
+};
+const remove = (key) => {
+  const scopedKey = storageKey(key);
+  if (scopedKey) localStorage.removeItem(scopedKey);
+};
 const starterTasks = [
   {
     id: uid(),
@@ -64,16 +79,12 @@ const starterTasks = [
     created: Date.now() - 1000,
   },
 ];
-let tasks = read(TASK_KEY, null);
-if (tasks === null) {
-  tasks = starterTasks;
-  write(TASK_KEY, tasks);
-}
-let clients = read(CLIENT_KEY),
-  timeLogs = read(LOG_KEY),
-  appointments = read(APPOINTMENT_KEY),
-  activeTimer = read(TIMER_KEY, null),
-  activeTaskTimer = read(TASK_TIMER_KEY, null);
+let tasks = [],
+  clients = [],
+  timeLogs = [],
+  appointments = [],
+  activeTimer = null,
+  activeTaskTimer = null;
 let view = "all",
   filter = "all",
   editingId = null,
@@ -84,6 +95,101 @@ let calendarMode = "month",
   calendarDate = new Date(),
   editingAppointmentId = null;
 const $ = (s) => document.querySelector(s);
+function initializeUserData(user) {
+  activeUser = user;
+
+  if (!localStorage.getItem(LEGACY_MIGRATION_KEY)) {
+    [TASK_KEY, CLIENT_KEY, LOG_KEY, APPOINTMENT_KEY, TIMER_KEY, TASK_TIMER_KEY]
+      .forEach((key) => {
+        const legacyData = localStorage.getItem(key);
+        const scopedKey = storageKey(key);
+        if (legacyData && !localStorage.getItem(scopedKey)) {
+          localStorage.setItem(scopedKey, legacyData);
+        }
+      });
+    localStorage.setItem(LEGACY_MIGRATION_KEY, user.sub);
+  }
+
+  tasks = read(TASK_KEY, null);
+  if (tasks === null) {
+    tasks = starterTasks;
+    write(TASK_KEY, tasks);
+  }
+  clients = read(CLIENT_KEY);
+  timeLogs = read(LOG_KEY);
+  appointments = read(APPOINTMENT_KEY);
+  activeTimer = read(TIMER_KEY, null);
+  activeTaskTimer = read(TASK_TIMER_KEY, null);
+
+  $(".app-shell").hidden = false;
+  $("#auth-screen").hidden = true;
+  $(".sidebar-bottom strong").textContent = user.firstName;
+  $(".sidebar-bottom small").textContent = user.email;
+  $("#profile-avatar").textContent = user.firstName.slice(0, 1).toUpperCase();
+  render();
+}
+function showGoogleSignInError(message) {
+  const error = $("#auth-error");
+  error.textContent = message;
+  error.hidden = false;
+}
+function parseGoogleCredential(credential) {
+  const payload = credential
+    .split(".")[1]
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  const paddedPayload = payload + "=".repeat((4 - (payload.length % 4)) % 4);
+  const payloadBytes = Uint8Array.from(atob(paddedPayload), (char) =>
+    char.charCodeAt(0),
+  );
+  const claims = JSON.parse(new TextDecoder().decode(payloadBytes));
+
+  // These browser-side claims select a local data space. They do not secure data.
+  if (
+    claims.aud !== GOOGLE_CLIENT_ID ||
+    !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) ||
+    !claims.sub ||
+    claims.email_verified !== true
+  ) {
+    throw new Error("Le compte Google n’a pas pu être vérifié.");
+  }
+
+  return {
+    sub: claims.sub,
+    email: claims.email || "",
+    firstName: claims.given_name || claims.name?.split(" ")[0] || "vous",
+  };
+}
+function handleGoogleSignIn(response) {
+  try {
+    const user = parseGoogleCredential(response.credential);
+    $("#auth-error").hidden = true;
+    initializeUserData(user);
+  } catch (error) {
+    showGoogleSignInError(
+      error.message || "La connexion Google a échoué. Réessayez.",
+    );
+  }
+}
+function setupGoogleSignIn() {
+  if (!globalThis.google?.accounts?.id) {
+    showGoogleSignInError(
+      "Le service de connexion Google n’est pas disponible. Vérifiez votre connexion Internet.",
+    );
+    return;
+  }
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: handleGoogleSignIn,
+  });
+  google.accounts.id.renderButton($("#google-signin-button"), {
+    theme: "outline",
+    size: "large",
+    shape: "pill",
+    text: "signin_with",
+    locale: "fr",
+  });
+}
 const esc = (s) =>
   String(s || "").replace(
     /[&<>"']/g,
@@ -212,8 +318,8 @@ function render() {
     `${weekTotal ? Math.min(100, (completed.length / weekTotal) * 100) : 0}%`;
   $("#page-title").innerHTML =
     sectionName === "tasks"
-      ? view === "today"
-        ? 'Bonjour, Yasmine <span class="wave">✳</span>'
+      ? ["today", "all"].includes(view)
+        ? `Bonjour, ${esc(activeUser?.firstName || "vous")} <span class="wave">\u2733</span>`
         : $("#crumb").textContent
       : $("#crumb").textContent;
   $("#page-subtitle").textContent =
@@ -543,7 +649,7 @@ function pauseTaskTimer() {
     write(TASK_KEY, tasks);
   }
   activeTaskTimer = null;
-  localStorage.removeItem(TASK_TIMER_KEY);
+  remove(TASK_TIMER_KEY);
 }
 function pauseClientTimer() {
   if (!activeTimer) return;
@@ -559,7 +665,7 @@ function pauseClientTimer() {
     write(LOG_KEY, timeLogs);
   }
   activeTimer = null;
-  localStorage.removeItem(TIMER_KEY);
+  remove(TIMER_KEY);
 }
 function remindTaskEstimate(task) {
   if (
@@ -1015,7 +1121,7 @@ $("#timer-stop").addEventListener("click", () => {
     write(LOG_KEY, timeLogs);
   }
   activeTimer = null;
-  localStorage.removeItem(TIMER_KEY);
+  remove(TIMER_KEY);
   $("#timer-note").value = "";
   render();
 });
@@ -1039,7 +1145,22 @@ $("#theme-button").addEventListener("click", () => {
 });
 if (localStorage.getItem("tempo-dark") === "1")
   document.body.classList.add("dark");
+$("#signout-button").addEventListener("click", () => {
+  activeUser = null;
+  tasks = [];
+  clients = [];
+  timeLogs = [];
+  appointments = [];
+  activeTimer = null;
+  activeTaskTimer = null;
+  $(".app-shell").hidden = true;
+  $("#auth-screen").hidden = false;
+  $("#google-signin-button").replaceChildren();
+  if (globalThis.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+  setupGoogleSignIn();
+});
 setInterval(() => {
+  if (!activeUser) return;
   if (activeTimer?.running) {
     $("#timer-display").textContent = durationLabel(activeTimerSeconds());
     renderClients();
@@ -1053,4 +1174,4 @@ setInterval(() => {
     renderLogs();
   }
 }, 1000);
-render();
+setupGoogleSignIn();

@@ -12,10 +12,28 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
+    <script src="https://accounts.google.com/gsi/client" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
-    <div class="app-shell">
+    <section class="auth-screen" id="auth-screen">
+      <div class="auth-card">
+        <a class="brand auth-brand" href="#" aria-label="tempo, accueil">
+          <span class="brand-mark">t</span>
+          <span>tempo<span class="brand-dot">.</span></span>
+        </a>
+        <div class="eyebrow">VOTRE ESPACE, VOTRE RYTHME</div>
+        <h1>Bienvenue sur Tempo</h1>
+        <p>Connectez-vous avec Google pour retrouver votre espace personnel.</p>
+        <div id="google-signin-button"></div>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <p class="auth-footnote">
+          Vos données restent enregistrées dans le navigateur de cet appareil.
+          Elles ne sont pas synchronisées entre appareils.
+        </p>
+      </div>
+    </section>
+    <div class="app-shell" hidden>
       <aside class="sidebar">
         <a class="brand" href="#" aria-label="tempo, accueil"
           ><span class="brand-mark">t</span
@@ -68,9 +86,9 @@
           </div>
         </div>
         <div class="sidebar-bottom">
-          <span class="avatar">L</span>
+          <span class="avatar" id="profile-avatar">T</span>
           <div><strong>Mon espace</strong><small>À votre rythme.</small></div>
-          <span class="more">···</span>
+          <button class="more" id="signout-button" type="button" aria-label="Se déconnecter" title="Se déconnecter">↪</button>
         </div>
       </aside>
 
@@ -94,7 +112,7 @@
         <section class="page-heading">
           <div>
             <div class="eyebrow" id="greeting">VOTRE ESPACE, VOTRE RYTHME</div>
-            <h1 id="page-title">Bonjour, Lauri <span class="wave">✳</span></h1>
+            <h1 id="page-title">Bonjour <span class="wave">✳</span></h1>
             <p id="page-subtitle">
               Voici ce qui mérite votre attention aujourd’hui.
             </p>
