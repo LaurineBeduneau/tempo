@@ -28,42 +28,122 @@
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 28px;
+  padding: 56px clamp(24px, 7vw, 110px);
+  overflow: hidden;
   background:
-    radial-gradient(ellipse at 18% 18%, #dfe9df88, transparent 38%),
-    radial-gradient(ellipse at 85% 85%, #f0e2d388, transparent 36%),
+    radial-gradient(ellipse at 10% 5%, #e0e9dfb0, transparent 42%),
+    radial-gradient(ellipse at 92% 92%, #f0e2d388, transparent 38%),
     #f6f5f1;
 }
 
+.auth-layout {
+  width: min(100%, 1080px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 430px);
+  align-items: center;
+  gap: clamp(52px, 9vw, 130px);
+}
+
+.auth-intro {
+  max-width: 520px;
+}
+
 .auth-card {
-  width: min(100%, 440px);
-  padding: 42px 38px 32px;
-  border: 1px solid #e9e8e1;
-  border-radius: 22px;
+  position: relative;
+  width: 100%;
+  padding: 46px 40px 32px;
+  border: 1px solid #e8e8df;
+  border-radius: 24px;
   background: #fff;
-  box-shadow: 0 24px 70px #26332b12;
+  box-shadow: 0 26px 70px #26332b12, 0 3px 12px #26332b06;
   text-align: center;
 }
 
 .auth-brand {
-  justify-content: center;
-  margin: 0 0 36px;
+  justify-content: flex-start;
+  margin: 0 0 72px;
+}
+
+.auth-intro > .eyebrow {
+  margin-bottom: 16px;
 }
 
 .auth-card .eyebrow {
   margin-bottom: 10px;
+  font-size: 10px;
+  letter-spacing: 1.15px;
 }
 
-.auth-card h1 {
+.auth-intro h1 {
+  max-width: 500px;
   margin: 0;
-  font: 700 28px Manrope, sans-serif;
-  letter-spacing: -0.8px;
+  font: 700 clamp(42px, 5vw, 62px)/1.08 Manrope, sans-serif;
+  letter-spacing: -2.4px;
+  color: #29352d;
 }
 
-.auth-card > p {
+.auth-lead {
+  max-width: 460px;
+  margin: 22px 0 28px;
+  color: #777d74;
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.auth-highlights {
+  display: grid;
+  gap: 13px;
+  color: #4b574e;
+  font-size: 14px;
+}
+
+.auth-highlights > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-highlight-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9f0e9;
+  color: var(--green-dark);
+  font-size: 15px;
+}
+
+.auth-signoff {
+  margin-top: 56px;
+  color: #858980;
+  font: 500 14px Manrope, sans-serif;
+}
+
+.auth-card-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 22px;
+  border-radius: 14px;
+  background: #edf3ed;
+  color: var(--green-dark);
+  font-size: 20px;
+}
+
+.auth-card h2 {
+  margin: 0;
+  font: 700 25px Manrope, sans-serif;
+  letter-spacing: -0.75px;
+  color: #29352d;
+}
+
+.auth-card-copy {
+  margin: 10px 0 0;
   color: #777d74;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
 #google-signin-button {
@@ -74,15 +154,56 @@
 }
 
 .auth-card .auth-footnote {
-  margin: 24px 0 0;
-  padding-top: 20px;
+  margin: 22px 0 0;
+  padding-top: 18px;
   border-top: 1px solid #eeede7;
   font-size: 12px;
+  color: #858980;
+  line-height: 1.6;
 }
 
 .auth-error {
   color: #a64236 !important;
   font-size: 13px !important;
+}
+
+@media (max-width: 760px) {
+  .auth-screen {
+    padding: 36px 22px;
+  }
+
+  .auth-layout {
+    max-width: 480px;
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .auth-brand {
+    margin-bottom: 34px;
+  }
+
+  .auth-intro h1 {
+    max-width: 420px;
+    font-size: clamp(38px, 10vw, 52px);
+  }
+
+  .auth-lead {
+    margin: 14px 0 20px;
+    font-size: 14px;
+  }
+
+  .auth-highlights {
+    gap: 9px;
+    font-size: 13px;
+  }
+
+  .auth-signoff {
+    display: none;
+  }
+
+  .auth-card {
+    padding: 34px 25px 24px;
+  }
 }
 
 body {
@@ -3587,6 +3708,131 @@ body.dark .kanban-column .task-time-copy small {
   color: #aaa7b5;
 }
 
+.company-logo-area {
+  margin: -22px 0 25px;
+  min-width: 0;
+}
+
+.company-logo-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #85899b;
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.company-logo-add:hover {
+  color: #6653bf;
+}
+
+.company-logo-add span {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #c9c7d7;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.company-logo-add:focus-within,
+.company-logo-add:focus-visible {
+  outline: 2px solid #7562cf;
+  outline-offset: 3px;
+}
+
+.company-logo-preview {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+.company-logo-preview img {
+  display: block;
+  max-width: 142px;
+  max-height: 48px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.company-logo-remove {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #e8e8ef;
+  border-radius: 50%;
+  background: #fff;
+  color: #777d8e;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px #25273a12;
+}
+
+.company-logo-error {
+  display: block;
+  margin-top: 6px;
+  color: #a64236;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.company-logo-error[hidden] {
+  display: none;
+}
+
+body.dark .company-logo-add {
+  color: #a7a4b8;
+}
+
+body.dark .company-logo-add span {
+  border-color: #514968;
+}
+
+body.dark .company-logo-remove {
+  border-color: #414052;
+  background: #292f2a;
+  color: #ccc8da;
+}
+
+@media (max-width: 650px) {
+  .company-logo-area {
+    position: absolute;
+    top: 11px;
+    right: 12px;
+    margin: 0;
+    z-index: 1;
+  }
+
+  .company-logo-add {
+    width: 35px;
+    height: 35px;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  .company-logo-add span {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 17px;
+  }
+
+  .company-logo-preview img {
+    max-width: 92px;
+    max-height: 34px;
+  }
+}
+
 body.dark .kanban-column .task-time-track {
   background: #3c394c;
 }
@@ -3627,5 +3873,55 @@ body.dark .kanban-column .task-card.timer-running .task-time-copy strong {
   .kanban-column .task-timer-button {
     min-width: 70px;
     padding-inline: 7px;
+  }
+}
+
+/* Keep the account logo clear of the horizontal navigation on phones. */
+@media (max-width: 650px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 12px 7px;
+  }
+
+  .sidebar > .brand {
+    align-self: flex-start;
+    min-height: 35px;
+  }
+
+  .company-logo-area {
+    top: 9px;
+    right: 12px;
+  }
+
+  .company-logo-preview img {
+    max-width: 108px;
+    max-height: 34px;
+    width: auto;
+    height: auto;
+  }
+
+  .company-logo-remove {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sidebar .nav {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .company-logo-preview img {
+    max-width: 88px;
+    max-height: 30px;
   }
 }

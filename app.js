@@ -4,6 +4,7 @@ const LOG_KEY = "tempo-time-logs-v1";
 const APPOINTMENT_KEY = "tempo-appointments-v1";
 const TIMER_KEY = "tempo-active-timer-v1";
 const TASK_TIMER_KEY = "tempo-active-task-timer-v1";
+const COMPANY_LOGO_KEY = "tempo-company-logo-v1";
 const GOOGLE_CLIENT_ID =
   "930286912001-s2ai4hr3j2mktqvuknqstjpdfq4hk3rl.apps.googleusercontent.com";
 const LEGACY_MIGRATION_KEY = "tempo-legacy-data-assigned-v1";
@@ -134,12 +135,27 @@ function initializeUserData(user) {
   activeTimer = read(TIMER_KEY, null);
   activeTaskTimer = read(TASK_TIMER_KEY, null);
 
+  renderCompanyLogo(read(COMPANY_LOGO_KEY, ""));
   $(".app-shell").hidden = false;
   $("#auth-screen").hidden = true;
   $(".sidebar-bottom strong").textContent = user.firstName;
   $(".sidebar-bottom small").textContent = user.email;
   $("#profile-avatar").textContent = user.firstName.slice(0, 1).toUpperCase();
   render();
+}
+function renderCompanyLogo(logo) {
+  const preview = $("#company-logo-preview");
+  const image = $("#company-logo-image");
+  const addLabel = $("#company-logo-add-label");
+  image.removeAttribute("src");
+  preview.hidden = !logo;
+  addLabel.hidden = Boolean(logo);
+  if (logo) image.src = logo;
+}
+function showCompanyLogoError(message = "") {
+  const error = $("#company-logo-error");
+  error.textContent = message;
+  error.hidden = !message;
 }
 function showGoogleSignInError(message) {
   const error = $("#auth-error");
@@ -1158,6 +1174,40 @@ $("#theme-button").addEventListener("click", () => {
 });
 if (localStorage.getItem("tempo-dark") === "1")
   document.body.classList.add("dark");
+$("#company-logo-input").addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  showCompanyLogoError();
+  if (!file) return;
+
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+    showCompanyLogoError("Choisissez un logo PNG, JPG ou WebP.");
+    return;
+  }
+  if (file.size > 1024 * 1024) {
+    showCompanyLogoError("Le logo doit faire moins de 1 Mo.");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    try {
+      write(COMPANY_LOGO_KEY, reader.result);
+      renderCompanyLogo(reader.result);
+    } catch {
+      showCompanyLogoError("Impossible d’enregistrer ce logo sur cet appareil.");
+    }
+  });
+  reader.addEventListener("error", () =>
+    showCompanyLogoError("Le fichier n’a pas pu être lu. Réessayez."),
+  );
+  reader.readAsDataURL(file);
+});
+$("#company-logo-remove").addEventListener("click", () => {
+  remove(COMPANY_LOGO_KEY);
+  renderCompanyLogo("");
+  showCompanyLogoError();
+});
 $("#signout-button").addEventListener("click", () => {
   activeUser = null;
   tasks = [];

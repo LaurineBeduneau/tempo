@@ -17,20 +17,36 @@
   </head>
   <body>
     <section class="auth-screen" id="auth-screen">
-      <div class="auth-card">
-        <a class="brand auth-brand" href="#" aria-label="tempo, accueil">
-          <span class="brand-mark">t</span>
-          <span>tempo<span class="brand-dot">.</span></span>
-        </a>
-        <div class="eyebrow">VOTRE ESPACE, VOTRE RYTHME</div>
-        <h1>Bienvenue sur Tempo</h1>
-        <p>Connectez-vous avec Google pour retrouver votre espace personnel.</p>
-        <div id="google-signin-button"></div>
-        <p class="auth-error" id="auth-error" role="alert" hidden></p>
-        <p class="auth-footnote">
-          Vos données restent enregistrées dans le navigateur de cet appareil.
-          Elles ne sont pas synchronisées entre appareils.
-        </p>
+      <div class="auth-layout">
+        <div class="auth-intro">
+          <a class="brand auth-brand" href="#" aria-label="tempo, accueil">
+            <span class="brand-mark">t</span>
+            <span>tempo<span class="brand-dot">.</span></span>
+          </a>
+          <div class="eyebrow">UN ESPACE POUR SOUFFLER</div>
+          <h1>Avancez à votre rythme.</h1>
+          <p class="auth-lead">
+            Retrouvez vos tâches et vos rendez-vous dans un espace simple,
+            pensé pour vous aider à vous organiser sereinement.
+          </p>
+          <div class="auth-highlights" aria-label="Fonctionnalités Tempo">
+            <div><span class="auth-highlight-icon">✓</span><span>Vos tâches, clairement organisées</span></div>
+            <div><span class="auth-highlight-icon">◷</span><span>Votre agenda et votre temps au même endroit</span></div>
+          </div>
+          <div class="auth-signoff">Un pas après l’autre, tout trouve sa place.</div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-card-mark" aria-hidden="true">↗</div>
+          <div class="eyebrow">VOTRE ESPACE PERSONNEL</div>
+          <h2>Ravie de vous retrouver</h2>
+          <p class="auth-card-copy">Connectez-vous pour accéder à votre espace Tempo.</p>
+          <div id="google-signin-button"></div>
+          <p class="auth-error" id="auth-error" role="alert" hidden></p>
+          <p class="auth-footnote">
+            Vos données restent enregistrées dans le navigateur de cet appareil.
+            Elles ne sont pas synchronisées entre appareils.
+          </p>
+        </div>
       </div>
     </section>
     <div class="app-shell" hidden>
@@ -39,6 +55,30 @@
           ><span class="brand-mark">t</span
           ><span>tempo<span class="brand-dot">.</span></span></a
         >
+        <div class="company-logo-area" id="company-logo-area">
+          <div class="company-logo-preview" id="company-logo-preview" hidden>
+            <img id="company-logo-image" alt="Logo de votre entreprise" />
+            <button
+              class="company-logo-remove"
+              id="company-logo-remove"
+              type="button"
+              aria-label="Retirer le logo de mon entreprise"
+              title="Retirer le logo"
+            >
+              ×
+            </button>
+          </div>
+          <label class="company-logo-add" for="company-logo-input" id="company-logo-add-label">
+            <span aria-hidden="true">＋</span> Ajouter le logo de mon entreprise
+          </label>
+          <input
+            id="company-logo-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+          />
+          <small class="company-logo-error" id="company-logo-error" role="status" hidden></small>
+        </div>
         <div class="workspace-label">ESPACE PERSONNEL</div>
         <nav class="nav" aria-label="Navigation principale">
           <button class="nav-item" data-view="today">
