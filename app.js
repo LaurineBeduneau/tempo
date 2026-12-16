@@ -5,6 +5,7 @@ const APPOINTMENT_KEY = "tempo-appointments-v1";
 const TIMER_KEY = "tempo-active-timer-v1";
 const TASK_TIMER_KEY = "tempo-active-task-timer-v1";
 const COMPANY_LOGO_KEY = "tempo-company-logo-v1";
+const ACTIVE_USER_KEY = "tempo-active-user-v1";
 const GOOGLE_CLIENT_ID =
   "930286912001-s2ai4hr3j2mktqvuknqstjpdfq4hk3rl.apps.googleusercontent.com";
 const LEGACY_MIGRATION_KEY = "tempo-legacy-data-assigned-v1";
@@ -200,11 +201,41 @@ function handleGoogleSignIn(response) {
     const user = parseGoogleCredential(response.credential);
     $("#auth-error").hidden = true;
     initializeUserData(user);
+    try {
+      localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(user));
+    } catch {
+      // The current session still works if this browser cannot save it.
+    }
     $("#signin-dialog").close();
   } catch (error) {
     showGoogleSignInError(
       error.message || "La connexion Google a échoué. Réessayez.",
     );
+  }
+}
+function restoreActiveUser() {
+  try {
+    const user = JSON.parse(localStorage.getItem(ACTIVE_USER_KEY));
+    if (
+      !user ||
+      typeof user.sub !== "string" ||
+      !user.sub ||
+      typeof user.email !== "string" ||
+      typeof user.firstName !== "string" ||
+      !user.firstName
+    ) {
+      throw new Error("Saved account is incomplete");
+    }
+    initializeUserData(user);
+    return true;
+  } catch {
+    activeUser = null;
+    try {
+      localStorage.removeItem(ACTIVE_USER_KEY);
+    } catch {
+      // Storage may be unavailable in private browsing modes.
+    }
+    return false;
   }
 }
 function salutation(hour) {
@@ -1307,6 +1338,11 @@ $("#company-logo-remove").addEventListener("click", () => {
   showCompanyLogoError();
 });
 $("#signout-button").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(ACTIVE_USER_KEY);
+  } catch {
+    // The app can still close the current session if storage is unavailable.
+  }
   activeUser = null;
   tasks = [];
   clients = [];
@@ -1338,7 +1374,7 @@ setInterval(() => {
     renderLogs();
   }
 }, 1000);
-showWelcome();
+if (!restoreActiveUser()) showWelcome();
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => {
