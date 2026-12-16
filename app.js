@@ -1238,3 +1238,11 @@ setInterval(() => {
   }
 }, 1000);
 setupGoogleSignIn();
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+      console.error("Tempo n’a pas pu être préparée pour une utilisation hors ligne.", error);
+    });
+  });
+}
