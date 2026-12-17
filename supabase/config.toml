@@ -1,6 +1,12 @@
 [auth]
 site_url = "https://laurinebeduneau.github.io/tempo/"
 
+[auth.email]
+enabled = false
+
+[auth.sms]
+enabled = false
+
 [auth.external.google]
 enabled = true
 client_id = "930286912001-s2ai4hr3j2mktqvuknqstjpdfq4hk3rl.apps.googleusercontent.com"
