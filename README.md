@@ -1,15 +1,17 @@
 # Tempo
 
-Tempo regroupe tableau Kanban, suivi du temps, fiches clients et agenda. Le mode local reste actif tant que les deux valeurs de `config.js` sont vides.
+Tempo regroupe tableau Kanban, suivi du temps, fiches clients et agenda. Les données sont synchronisées par Supabase lorsque `config.js` contient l'URL et la clé publiable du projet. Si ces valeurs sont vides, Tempo utilise le stockage local du navigateur.
 
 ## Activer le back-end Supabase
 
-1. Utiliser un projet dédié. Appliquer `supabase/migrations/202612170001_tempo.sql` dans le SQL Editor du projet. Les tables restent dans un schéma privé.
-2. Dans Authentication → Providers, activer Google avec le client Web déjà utilisé dans `app.js`. Configurer le secret uniquement dans Supabase et enregistrer dans Google la redirection indiquée par Supabase. Conserver les origines JavaScript de Tempo. Désactiver les autres fournisseurs sur ce projet dédié.
-3. Ajouter chaque adresse Google vérifiée dans le SQL Editor privé avec `insert into tempo_private.invites(email) values (lower('test@example.org')) on conflict do nothing;`. Remplacer l’adresse fictive. Pour révoquer l’accès aux prochains appels, retirer cette ligne. Tant que Google est en mode test, ajouter aussi les testeurs dans Google Auth Platform.
-4. Renseigner `url` et `key` dans `config.js` avec l’URL HTTPS du projet et sa clé publiable `sb_publishable_…`. Ne jamais y placer une clé secrète ou service_role.
-5. Avec Node 22 ou supérieur, lancer `npm ci`, puis `npm run build` et `npm test`. Publier ensemble index.html, config.js, cloud.js, app.js et service-worker.js avec les assets existants. Conserver cloud.mjs et la migration dans le dépôt. Incrémenter les versions du cache et des scripts lors des prochaines mises à jour.
-6. Vérifier la connexion Google avec deux comptes invités et un compte refusé. Commencer sur l’appareil qui contient les données à reprendre. Accepter l’import puis contrôler les données sur un deuxième appareil et tester la déconnexion.
+Le projet Supabase de production est `hheuinevpahucwgekwjh` (Paris). Les migrations du dossier `supabase/migrations` sont appliquées avec `npx supabase db push --remote` après `npx supabase link hheuinevpahucwgekwjh`. Les tables restent dans un schéma privé. Quatre adresses sont déjà autorisées dans la base. Les migrations `202612170002_invites.sql` et `202612170003_more_invites.sql` ne contiennent que des marqueurs d'historique pour éviter de publier ces adresses.
+
+1. Dans Google Auth Platform → Clients, ouvrir le client Web de Tempo. Placer son secret dans `.env.local` à la racine du projet sous la forme `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET=...`. Ce fichier est ignoré par Git. Ne jamais placer le secret dans `config.js`.
+2. Charger cette variable dans le terminal, puis appliquer `npx supabase config push` pour activer Google selon `supabase/config.toml`. Le client Web doit conserver l'origine JavaScript `https://laurinebeduneau.github.io`. Pour une connexion par redirection OAuth, ajouter aussi l'URL de rappel affichée par Supabase dans Google Auth Platform.
+3. Ajouter chaque autre adresse Google vérifiée dans une nouvelle migration, avec `insert into tempo_private.invites(email) values (lower('test@example.org')) on conflict do nothing;`. Tant que Google est en mode test, ajouter également ces personnes parmi les testeurs Google.
+4. Après activation de Google, renseigner dans `config.js` l’URL `https://hheuinevpahucwgekwjh.supabase.co` et la clé publiable `sb_publishable_…`. Ne jamais y placer une clé secrète ou `service_role`.
+5. Avec Node 22 ou supérieur, lancer `npm ci`, `npm run build` et `npm test`. Publier ensemble `index.html`, `config.js`, `cloud.js`, `app.js` et `service-worker.js` avec les autres ressources. Incrémenter les versions du cache et des scripts lors des mises à jour.
+6. Vérifier la connexion Google avec un compte invité et un compte refusé. Commencer sur l’appareil qui contient les données à reprendre. Accepter l’import, puis contrôler les données sur un deuxième appareil et tester la déconnexion.
 
 Le serveur vérifie la session à l’ouverture. Une connexion Internet est nécessaire. Chaque sauvegarde inclut les tâches, les clients, les rendez-vous, les temps, les minuteries et le logo. L’import se limite au compte Google correspondant et à un espace distant vide. Les anciennes copies locales sont conservées. Il n’y a pas de fusion automatique entre plusieurs appareils.
 
@@ -26,7 +28,7 @@ Pour arrêter le serveur, revenir au terminal et appuyer sur **Ctrl+C**. Il util
 
 ## Publier sur GitHub Pages
 
-Le projet est une application statique : GitHub Pages peut publier directement `index.html`, `style.css` et `app.js`, sans serveur ni étape de compilation.
+Le site reste une application statique publiée par GitHub Pages. `cloud.js` est généré par `npm run build` ; Supabase héberge la base et la connexion.
 
 1. Créer un dépôt GitHub pour Tempo et y envoyer les fichiers du projet.
 2. Dans le dépôt, ouvrir **Settings → Pages**.

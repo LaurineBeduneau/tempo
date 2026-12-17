@@ -1,0 +1,2 @@
+-- The original production deployment added private invitations.
+-- Invitations are account data and are managed in Supabase, not in GitHub.

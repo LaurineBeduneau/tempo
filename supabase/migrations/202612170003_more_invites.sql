@@ -1,0 +1,2 @@
+-- The original production deployment added more private invitations.
+-- Keep this migration marker to match production history without publishing emails.
