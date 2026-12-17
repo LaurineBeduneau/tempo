@@ -1,8 +1,8 @@
-const CACHE_NAME = "tempo-shell-v8";
+const CACHE_NAME = "tempo-shell-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=5",
+  "./style.css?v=6",
   "./config.js?v=7",
   "./cloud.js?v=8",
   "./app.js?v=8",
