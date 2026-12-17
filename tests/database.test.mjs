@@ -21,6 +21,7 @@ test("Accès Google, isolation, conflits et historique", async () => {
         ('${b}','102','google','{"email":"b@example.org","email_verified":true}');
     `);
     await db.exec(await readFile("supabase/migrations/202612170001_tempo.sql","utf8"));
+    await db.exec(await readFile("supabase/migrations/202612170004_sync.sql","utf8"));
     const call = (id, rev = null) => db.query(
       "select public.tempo_space($1,$2,$3) as data",
       [id, rev, rev === null ? null : JSON.stringify({rev})]
@@ -34,6 +35,9 @@ test("Accès Google, isolation, conflits et historique", async () => {
     for (let i=0;i<12;i++) assert.equal((await call(a,i)).revision,i+1);
     await assert.rejects(call(a,0), {code:"PT409"});
     assert.equal((await call(a)).payload.rev,11);
+    const poll = rev => db.query("select public.tempo_space($1,$2) as data", [a,rev]);
+    assert.equal((await poll(12)).rows[0].data.payload,null);
+    assert.equal((await poll(11)).rows[0].data.payload.rev,11);
     await db.exec(`set test.uid = '${b}'`);
     assert.equal((await call(b)).payload,null);
     await assert.rejects(call(a,12), {code:"42501"});

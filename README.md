@@ -15,7 +15,7 @@ Le projet Supabase de production est `hheuinevpahucwgekwjh` (Paris). Les migrati
 
 Le serveur vérifie la session à l’ouverture. Une connexion Internet est nécessaire. Chaque sauvegarde inclut les tâches, les clients, les rendez-vous, les temps, les minuteries et le logo. L’import se limite au compte Google correspondant et à un espace distant vide. Les anciennes copies locales sont conservées. Il n’y a pas de fusion automatique entre plusieurs appareils.
 
-Le bouton Synchroniser et le retour sur la fenêtre vérifient les mises à jour. Recharger pour voir une nouvelle version. En cas de conflit, télécharger les changements locaux avant de recharger et reporter les modifications manuellement. Les brouillons non envoyés restent dans le navigateur. Les dix dernières versions sont conservées dans la base, avec un plafond de 4 Mio par version. Prévoir séparément des sauvegardes hors de la base.
+Tempo vérifie les mises à jour toutes les dix secondes quand la page est visible, au retour dans l’application et à la reconnexion. L’affichage se met à jour automatiquement après la fermeture des fenêtres de saisie ou la fin du déplacement d’une carte. En cas de conflit, télécharger les changements locaux avant de recharger et reporter les modifications manuellement. Les brouillons non envoyés restent dans le navigateur. Les dix dernières versions sont conservées dans la base, avec un plafond de 4 Mio par version. Prévoir séparément des sauvegardes hors de la base.
 
 ## Démarrer en local
 

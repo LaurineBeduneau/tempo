@@ -8,6 +8,7 @@ if (url && key) {
   const auth = client.auth;
   let owner, revision, pendingKey, saving, conflict;
   let changes = 0;
+  let refreshing = false;
   let saved = 0;
   const status = (message) => {
     document.querySelector("#sync-status").textContent = message;
@@ -44,7 +45,7 @@ if (url && key) {
       status("Synchronisé");
     } catch (error) {
       if (error.code === "PT409") showConflict();
-      else status("Non synchronisé. Vérifiez la connexion et réessayez.");
+      else status("En attente de connexion. Nouvel essai automatique.");
     } finally {
       saving = false;
     }
@@ -96,17 +97,24 @@ if (url && key) {
       queueMicrotask(flush);
     },
     async refresh() {
-      if (!this.space || saving || conflict) return;
+      if (!this.space || saving || conflict || refreshing) return;
       if (changes !== saved) return flush();
+      if (!this.canRefresh?.()) return;
+      refreshing = true;
       const before = changes;
       try {
-        const latest = await request();
-        if (before === changes && latest.revision !== revision) {
-          status("Mise à jour disponible. Rechargez la page.");
-          document.querySelector("#reload-sync").hidden = false;
+        const latest = await request({ expected: revision });
+        if (before !== changes || !this.canRefresh()) return;
+        if (latest.revision > revision) {
+          this.space = latest.payload;
+          this.onUpdate();
+          revision = latest.revision;
         }
+        if (document.querySelector("#recover-sync").hidden) status("Synchronisé");
       } catch {
-        status("Synchronisation indisponible. Réessayez.");
+        if (before === changes) status("Synchronisation en attente. Nouvel essai automatique.");
+      } finally {
+        refreshing = false;
       }
     },
     recover() {
@@ -137,8 +145,13 @@ if (url && key) {
       else location.reload();
     },
   };
-  window.addEventListener("online", () => window.tempoCloud.refresh());
-  window.addEventListener("focus", () => window.tempoCloud.refresh());
+  function refreshVisible() {
+    if (document.visibilityState === "visible") window.tempoCloud.refresh();
+  }
+  window.setInterval(refreshVisible, 10000);
+  for (const event of ["online", "focus", "pageshow", "visibilitychange"]) {
+    window.addEventListener(event, refreshVisible);
+  }
   window.addEventListener("beforeunload", event => {
     if (changes !== saved && !conflict) event.preventDefault();
   });

@@ -142,6 +142,15 @@ function initializeUserData(user) {
     localStorage.setItem(LEGACY_MIGRATION_KEY, user.sub);
   }
 
+  renderWorkspace();
+  $(".app-shell").hidden = false;
+  $("#auth-screen").hidden = true;
+  $(".sidebar-bottom strong").textContent = user.firstName;
+  $(".sidebar-bottom small").textContent = user.email;
+  $("#profile-avatar").textContent = user.firstName.slice(0, 1).toUpperCase();
+}
+
+function renderWorkspace() {
   tasks = read(TASK_KEY, cloud ? [] : null);
   if (tasks === null) {
     tasks = [];
@@ -154,11 +163,6 @@ function initializeUserData(user) {
   activeTaskTimer = read(TASK_TIMER_KEY, null);
 
   renderCompanyLogo(read(COMPANY_LOGO_KEY, ""));
-  $(".app-shell").hidden = false;
-  $("#auth-screen").hidden = true;
-  $(".sidebar-bottom strong").textContent = user.firstName;
-  $(".sidebar-bottom small").textContent = user.email;
-  $("#profile-avatar").textContent = user.firstName.slice(0, 1).toUpperCase();
   render();
 }
 function renderCompanyLogo(logo) {
@@ -1422,7 +1426,10 @@ setInterval(() => {
 }, 1000);
 if (cloudEnabled) {
   $(".auth-footnote").textContent = "Vos données sont synchronisées dans votre espace personnel en ligne. La première ouverture nécessite Internet.";
-  $("#refresh-sync").onclick = () => cloud.refresh();
+  if (cloud) {
+    cloud.canRefresh = () => activeUser && !draggedTaskId && !$("dialog[open]");
+    cloud.onUpdate = renderWorkspace;
+  }
   $("#cloud-logout").onclick = () => cloud.logout();
   $("#reload-sync").onclick = () => location.reload();
   $("#resolve-sync").onclick = () => {

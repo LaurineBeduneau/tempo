@@ -8,11 +8,16 @@ test("Le client transmet le jeton Google, enregistre puis conserve un conflit", 
   const storage = {};
   let calls = 0;
   let revision = 0;
+  let tick;
   const owner = crypto.randomUUID();
   const context = {
     console, URL, URLSearchParams, Headers, Request, Response, AbortController, WebSocket,
     AbortSignal, TextEncoder, TextDecoder, crypto, structuredClone, queueMicrotask,
-    atob, btoa, setTimeout, clearTimeout, setInterval, clearInterval,
+    atob, btoa, setTimeout, clearTimeout, clearInterval,
+    setInterval(callback, delay) {
+      if (delay === 10000) tick = callback;
+      else return setInterval(callback, delay).unref();
+    },
     addEventListener() {}, removeEventListener() {},
     document: {
       visibilityState: "hidden",
@@ -42,7 +47,8 @@ test("Le client transmet le jeton Google, enregistre puis conserve un conflit", 
         if (body.expected !== revision) return Response.json({code:"PT409"}, {status:409});
         revision++;
       }
-      return Response.json({owner,revision,sub:"101",payload:null});
+      const payload = !body.content && revision > body.expected ? {tasks:["mobile"]} : null;
+      return Response.json({owner,revision,sub:"101",payload});
     }
   };
   context.window = context;
@@ -54,10 +60,23 @@ test("Le client transmet le jeton Google, enregistre puis conserve un conflit", 
   api.change();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(revision,1);
+  let editing = true;
+  let displayed;
+  api.canRefresh = () => !editing;
+  api.onUpdate = () => displayed = api.space.tasks[0];
+  revision++;
+  context.document.visibilityState = "visible";
+  tick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(api.space.tasks[0],"test");
+  editing = false;
+  tick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(displayed,"mobile");
   revision++;
   api.change();
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(calls,3);
+  assert.equal(calls,4);
   assert.equal(elements["#resolve-sync"].hidden,false);
   assert.ok(Object.keys(storage).some(key => key.startsWith("tempo-pending:")));
 });
