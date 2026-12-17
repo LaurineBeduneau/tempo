@@ -47,6 +47,8 @@ const DEMO_TASK_SIGNATURES = new Map([
     },
   ],
 ]);
+const cloud = window.tempoCloud;
+const cloudEnabled = Boolean(window.tempoConfig?.url && window.tempoConfig?.key);
 let activeUser = null;
 const appointmentColorNames = ["lavender", "mint", "peach", "blue", "rose"];
 const todayISO = () => {
@@ -61,6 +63,7 @@ const uid = () =>
 const storageKey = (key) =>
   activeUser ? `${key}:${encodeURIComponent(activeUser.sub)}` : null;
 const read = (key, fallback = []) => {
+  if (cloud) return cloud.space[key] ?? fallback;
   const scopedKey = storageKey(key);
   if (!scopedKey) return fallback;
   try {
@@ -70,10 +73,18 @@ const read = (key, fallback = []) => {
   }
 };
 const write = (key, value) => {
+  if (cloud) {
+    cloud.space[key] = value;
+    return cloud.change();
+  }
   const scopedKey = storageKey(key);
   if (scopedKey) localStorage.setItem(scopedKey, JSON.stringify(value));
 };
 const remove = (key) => {
+  if (cloud) {
+    delete cloud.space[key];
+    return cloud.change();
+  }
   const scopedKey = storageKey(key);
   if (scopedKey) localStorage.removeItem(scopedKey);
 };
@@ -102,7 +113,7 @@ function initializeUserData(user) {
     chip.classList.toggle("selected", chip.dataset.filter === filter),
   );
 
-  if (!localStorage.getItem(LEGACY_MIGRATION_KEY)) {
+  if (!cloud && !localStorage.getItem(LEGACY_MIGRATION_KEY)) {
     [TASK_KEY, CLIENT_KEY, LOG_KEY, APPOINTMENT_KEY, TIMER_KEY, TASK_TIMER_KEY]
       .forEach((key) => {
         const legacyData = localStorage.getItem(key);
@@ -131,7 +142,7 @@ function initializeUserData(user) {
     localStorage.setItem(LEGACY_MIGRATION_KEY, user.sub);
   }
 
-  tasks = read(TASK_KEY, null);
+  tasks = read(TASK_KEY, cloud ? [] : null);
   if (tasks === null) {
     tasks = [];
     write(TASK_KEY, tasks);
@@ -196,7 +207,41 @@ function parseGoogleCredential(credential) {
     firstName: claims.given_name || claims.name?.split(" ")[0] || "vous",
   };
 }
+async function openCloud(credential) {
+  $("#open-signin").disabled = true;
+  try {
+    const user = await cloud.open(credential);
+    if (!user) return showWelcome();
+    localStorage.removeItem(ACTIVE_USER_KEY);
+    if (cloud.empty) {
+      const local = {};
+      for (const key of [TASK_KEY, CLIENT_KEY, LOG_KEY, APPOINTMENT_KEY, TIMER_KEY, TASK_TIMER_KEY, COMPANY_LOGO_KEY]) {
+        const raw = localStorage.getItem(key + ":" + encodeURIComponent(user.sub));
+        if (raw && raw !== "[]" && raw !== "null") local[key] = JSON.parse(raw);
+      }
+      if (Object.keys(local).length && confirm("Importer vos données de cet appareil dans votre espace en ligne ? La copie locale sera conservée.")) {
+        cloud.space = local;
+        cloud.change();
+      }
+    }
+    initializeUserData(user);
+    $("#sync-panel").hidden = false;
+    $("#signin-dialog").close();
+  } catch (error) {
+    activeUser = null;
+    $(".app-shell").hidden = true;
+    showWelcome();
+    if (!$("#signin-dialog").open) $("#signin-dialog").showModal();
+    if (!$("#google-signin-button").hasChildNodes()) setupGoogleSignIn();
+    showGoogleSignInError(error.code === "42501"
+      ? "Ce compte Google n’est pas invité sur Tempo."
+      : "Impossible d’ouvrir votre espace en ligne. Vérifiez votre connexion puis réessayez.");
+  } finally {
+    $("#open-signin").disabled = false;
+  }
+}
 function handleGoogleSignIn(response) {
+  if (cloudEnabled) return openCloud(response.credential);
   try {
     const user = parseGoogleCredential(response.credential);
     $("#auth-error").hidden = true;
@@ -1338,6 +1383,7 @@ $("#company-logo-remove").addEventListener("click", () => {
   showCompanyLogoError();
 });
 $("#signout-button").addEventListener("click", () => {
+  if (cloud) return cloud.logout();
   try {
     localStorage.removeItem(ACTIVE_USER_KEY);
   } catch {
@@ -1374,7 +1420,24 @@ setInterval(() => {
     renderLogs();
   }
 }, 1000);
-if (!restoreActiveUser()) showWelcome();
+if (cloudEnabled) {
+  $(".auth-footnote").textContent = "Vos données sont synchronisées dans votre espace personnel en ligne. La première ouverture nécessite Internet.";
+  $("#refresh-sync").onclick = () => cloud.refresh();
+  $("#cloud-logout").onclick = () => cloud.logout();
+  $("#reload-sync").onclick = () => location.reload();
+  $("#resolve-sync").onclick = () => {
+    cloud.recover();
+    $("#reload-sync").hidden = false;
+  };
+  $("#recover-sync").onclick = () => {
+    if (cloud.recover()) initializeUserData(activeUser);
+  };
+  openCloud();
+} else if (window.tempoConfig && !restoreActiveUser()) showWelcome();
+else if (!window.tempoConfig) {
+  $("#open-signin").disabled = true;
+  $("#welcome-greeting").textContent = "Configuration indisponible. Rechargez la page.";
+}
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => {

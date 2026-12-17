@@ -19,7 +19,9 @@
     />
     <link rel="stylesheet" href="style.css?v=5" />
     <script src="https://accounts.google.com/gsi/client" defer></script>
-    <script src="app.js?v=5" defer></script>
+    <script src="config.js?v=6" defer></script>
+    <script src="cloud.js?v=6" defer></script>
+    <script src="app.js?v=6" defer></script>
   </head>
   <body>
     <main class="auth-screen" id="auth-screen">
@@ -165,6 +167,14 @@
             </button>
           </div>
         </header>
+        <div id="sync-panel" hidden>
+          <small id="sync-status" role="status"></small>
+          <button class="text-button" id="refresh-sync">Synchroniser</button>
+          <button class="text-button" id="recover-sync" hidden>Récupérer les modifications</button>
+          <button class="text-button" id="resolve-sync" hidden>Télécharger mes modifications</button>
+          <button class="text-button" id="reload-sync" hidden>Recharger</button>
+          <button class="text-button" id="cloud-logout">Se déconnecter</button>
+        </div>
         <section class="page-heading">
           <div>
             <div class="eyebrow" id="greeting">VOTRE ESPACE, VOTRE RYTHME</div>

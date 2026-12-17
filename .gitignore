@@ -1,7 +1,11 @@
-# Logs locaux de l’éditeur et du navigateur
+# Logs locaux de l'éditeur et du navigateur
 debug.log
 *.log
 
 # Fichiers temporaires du système
 .DS_Store
 Thumbs.db
+node_modules/
+.tools/
+.env*
+supabase/.temp/

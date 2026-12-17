@@ -1,9 +1,11 @@
-const CACHE_NAME = "tempo-shell-v5";
+const CACHE_NAME = "tempo-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css?v=5",
-  "./app.js?v=5",
+  "./config.js?v=6",
+  "./cloud.js?v=6",
+  "./app.js?v=6",
   "./manifest.webmanifest",
   "./icons/tempo-192.png",
   "./icons/tempo-512.png",
@@ -37,7 +39,8 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
