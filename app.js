@@ -643,7 +643,7 @@ function renderLogs() {
   $("#time-logs").innerHTML = logs
     .map(
       (l) =>
-        `<div class="log-row"><div><strong>${esc(l.note || "Session de travail")}</strong><small>${esc(clientName(l.clientId) || "Sans client")} · ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(l.endedAt))}</small></div><span>${formatHours(l.seconds)}</span></div>`,
+        `<div class="log-row"><div><strong>${esc(l.note || "Session de travail")}</strong><small>${esc(clientName(l.clientId) || "Sans client")} · ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(l.endedAt))}</small></div><div class="log-actions"><span>${formatHours(l.seconds)}</span><button type="button" class="log-delete" data-log-index="${timeLogs.indexOf(l)}" aria-label="Supprimer la session ${esc(l.note || "Session de travail")}">Supprimer</button></div></div>`,
     )
     .join("");
   $("#logs-empty").style.display = logs.length ? "none" : "block";
@@ -841,6 +841,7 @@ function pauseTaskTimer() {
     if (seconds) {
       timeLogs.push({
         id: uid(),
+        taskId: task.id,
         clientId: task.clientId || "",
         note: `Tâche : ${task.name}`,
         seconds,
@@ -1330,6 +1331,21 @@ $("#timer-stop").addEventListener("click", () => {
   activeTimer = null;
   remove(TIMER_KEY);
   $("#timer-note").value = "";
+  render();
+});
+$("#time-logs").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-log-index]");
+  if (!button) return;
+  const index = Number(button.dataset.logIndex);
+  const session = timeLogs[index];
+  if (!session || !confirm("Supprimer cette session de suivi du temps ?")) return;
+  const task = tasks.find((item) => item.id === session.taskId);
+  if (task) {
+    task.timeSpentSeconds = Math.max(0, (task.timeSpentSeconds || 0) - session.seconds);
+    write(TASK_KEY, tasks);
+  }
+  timeLogs.splice(index, 1);
+  write(LOG_KEY, timeLogs);
   render();
 });
 document.querySelectorAll(".filter-chip").forEach((b) =>

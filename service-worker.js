@@ -1,11 +1,11 @@
-const CACHE_NAME = "tempo-shell-v9";
+const CACHE_NAME = "tempo-shell-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=6",
+  "./style.css?v=7",
   "./config.js?v=7",
   "./cloud.js?v=8",
-  "./app.js?v=8",
+  "./app.js?v=9",
   "./manifest.webmanifest",
   "./icons/tempo-192.png",
   "./icons/tempo-512.png",
